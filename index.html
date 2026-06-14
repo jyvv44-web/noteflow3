@@ -1,0 +1,360 @@
+<!DOCTYPE html>
+<html lang="ko" data-theme="dark">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>NoteFlow | 강의 필기본 및 녹음본 마켓플레이스</title>
+    <link rel="stylesheet" href="static/css/style.css">
+    <!-- SVG Icon Definitions -->
+    <style>
+        .icon-svg {
+            width: 20px;
+            height: 20px;
+            fill: currentColor;
+            display: inline-block;
+            vertical-align: middle;
+        }
+    </style>
+</head>
+<body>
+    
+    <!-- Authentication Overlay (PRD 신규 요청: 회원가입, 로그인 창) -->
+    <div class="auth-overlay active" id="authOverlay">
+        <div class="auth-container">
+            <div class="auth-brand">
+                <div class="brand-icon">⚡</div>
+                <h2 class="auth-brand-title">NoteFlow</h2>
+                <p class="auth-brand-tag">지식 거래를 위한 대학생 필기 공유 플랫폼</p>
+            </div>
+            
+            <!-- Auth Tabs -->
+            <div class="auth-tabs">
+                <button class="auth-tab-btn active" id="tabLoginBtn">로그인</button>
+                <button class="auth-tab-btn" id="tabSignupBtn">회원가입</button>
+            </div>
+            
+            <!-- Login Form -->
+            <form id="loginForm" class="auth-form active">
+                <div class="form-group" style="margin-bottom: 20px;">
+                    <label class="form-label">사용자 아이디 (ID)</label>
+                    <input type="text" class="form-control" id="loginUsername" placeholder="아이디를 입력하세요 (예: student_buyer)" required>
+                    <span style="font-size: 11px; color: var(--text-muted); margin-top: 6px; display: block;">
+                        💡 기본 데모용 계정 아이디: <strong>student_buyer</strong>
+                    </span>
+                </div>
+                <button type="submit" class="btn btn-primary" style="width: 100%; padding: 14px;">로그인하기</button>
+            </form>
+            
+            <!-- Sign Up Form -->
+            <form id="signupForm" class="auth-form">
+                <div class="form-grid" style="grid-template-columns: 1fr; gap: 14px; margin-bottom: 20px;">
+                    <div class="form-group">
+                        <label class="form-label">아이디 (ID)</label>
+                        <input type="text" class="form-control" id="signupUsername" placeholder="사용할 아이디 입력" required>
+                    </div>
+                    <div class="form-group">
+                        <label class="form-label">이름</label>
+                        <input type="text" class="form-control" id="signupName" placeholder="실명을 입력하세요 (예: 조예원)" required>
+                    </div>
+                    <div class="form-group">
+                        <label class="form-label">대학교</label>
+                        <input type="text" class="form-control" id="signupUni" value="서울대학교" required>
+                    </div>
+                    <div class="form-group">
+                        <label class="form-label">학과명</label>
+                        <input type="text" class="form-control" id="signupDept" placeholder="예: 서어서문학과" required>
+                    </div>
+                </div>
+                <!-- 회원가입 시 5,000P 웰컴 패키지 증정 -->
+                <button type="submit" class="btn btn-primary" style="width: 100%; padding: 14px;">회원가입 및 5,000P 받기</button>
+            </form>
+        </div>
+    </div>
+
+    <!-- App Wrapper (로그인 성공 시 블러가 해제되며 노출됨) -->
+    <div class="app-container" id="mainAppWrapper" style="filter: blur(10px); pointer-events: none; transition: filter 0.5s ease;">
+        
+        <!-- Header -->
+        <header class="app-header">
+            <div class="brand">
+                <div class="brand-icon">⚡</div>
+                <h1 class="brand-title">NoteFlow</h1>
+                <span class="brand-tag">CAMPUS</span>
+            </div>
+            
+            <div class="nav-actions">
+                <!-- Theme Switcher -->
+                <button class="theme-toggle" id="themeToggleBtn" title="화면 테마 변경">
+                    <span id="themeToggleText">☀️ Light Mode</span>
+                </button>
+
+                <!-- Logout Button -->
+                <button class="btn btn-secondary" id="logoutBtn" style="padding: 8px 12px; border-radius: 12px; font-size: 12px;" title="로그아웃">로그아웃</button>
+                
+                <!-- User Profile (PRD: 내 포인트 표시) -->
+                <div class="user-profile">
+                    <div class="avatar" id="userAvatar">예원</div>
+                    <div class="profile-info">
+                        <span class="username" id="userNameDisplay">비로그인</span>
+                        <span class="user-points">
+                            <span class="points-icon">💎</span> 
+                            <strong id="userPointsDisplay">0</strong> P
+                        </span>
+                    </div>
+                </div>
+            </div>
+        </header>
+
+        <!-- Hero Section -->
+        <section class="hero-banner">
+            <div class="hero-text">
+                <h1 id="heroGreeting">반갑습니다! 👋</h1>
+                <p>동기들이 엄선하여 검증한 고품질 필기본과 녹음 자료로 공부 효율을 두 배로 높여보세요.</p>
+            </div>
+            <div class="hero-stats">
+                <div class="stat-item">
+                    <div class="stat-value" id="statTotalNotes">0</div>
+                    <div class="stat-label">등록된 자료</div>
+                </div>
+                <div class="stat-item">
+                    <div class="stat-value" id="statMyPoints">0 P</div>
+                    <div class="stat-label">보유 포인트</div>
+                </div>
+            </div>
+        </section>
+
+        <!-- Navigation Tabs -->
+        <nav class="tabs-nav">
+            <button class="tab-btn active" data-target="marketplacePanel">
+                <span class="tab-icon">🔍</span> 자료 찾기 (구매)
+            </button>
+            <button class="tab-btn" data-target="uploadPanel">
+                <span class="tab-icon">📤</span> 내 자료 올리기 (판매)
+            </button>
+            <button class="tab-btn" data-target="pointsPanel">
+                <span class="tab-icon">💳</span> 포인트 충전 및 관리
+            </button>
+        </nav>
+
+        <!-- Main Views -->
+        <main>
+            <!-- VIEW 1: Marketplace (PRD: 과목명 및 키워드 검색) -->
+            <section id="marketplacePanel" class="view-panel active">
+                <div class="search-filter-section">
+                    <!-- Search Input -->
+                    <div class="search-input-wrapper">
+                        <span class="search-icon-svg">
+                            <svg viewBox="0 0 24 24" class="icon-svg"><path d="M15.5 14h-.79l-.28-.27C15.41 12.59 16 11.11 16 9.5 16 5.91 13.09 3 9.5 3S3 5.91 3 9.5 5.91 16 9.5 16c1.61 0 3.09-.59 4.23-1.57l.27.28v.79l5 4.99L20.49 19l-4.99-5zm-6 0C7.01 14 5 11.99 5 9.5S7.01 5 9.5 5 14 7.01 14 9.5 11.99 14 9.5 14z"/></svg>
+                        </span>
+                        <input type="text" class="search-input" id="noteSearchInput" placeholder="과목명, 키워드 또는 제목을 입력하세요 (예: 컴퓨팅 사고, 돈키호테, 미시경제)...">
+                    </div>
+                    
+                    <!-- University Filter -->
+                    <select class="select-filter" id="uniFilter">
+                        <option value="">모든 대학교</option>
+                        <option value="서울대학교">서울대학교</option>
+                        <option value="고려대학교">고려대학교</option>
+                        <option value="연세대학교">연세대학교</option>
+                    </select>
+
+                    <!-- Department Filter -->
+                    <select class="select-filter" id="deptFilter">
+                        <option value="">모든 학과</option>
+                        <option value="서어서문학과">서어서문학과</option>
+                        <option value="컴퓨터공학과">컴퓨터공학과</option>
+                        <option value="경영학과">경영학과</option>
+                        <option value="화학과">화학과</option>
+                        <option value="심리학과">심리학과</option>
+                        <option value="영어영문학과">영어영문학과</option>
+                    </select>
+                </div>
+
+                <!-- Notes List Card Grid -->
+                <div class="notes-grid" id="notesGridContainer">
+                    <!-- Dynamic rendering in JS -->
+                </div>
+            </section>
+
+            <!-- VIEW 2: Upload Note (PRD: 강의 자료 업로드) -->
+            <section id="uploadPanel" class="view-panel">
+                <div class="form-container">
+                    <h2 class="form-title">📤 새로운 자료 등록하기</h2>
+                    
+                    <form id="uploadNoteForm">
+                        <div class="form-grid">
+                            <div class="form-group">
+                                <label class="form-label">대학교</label>
+                                <input type="text" class="form-control" id="uploadUni" value="서울대학교" required>
+                            </div>
+                            
+                            <div class="form-group">
+                                <label class="form-label">학과명</label>
+                                <input type="text" class="form-control" id="uploadDept" placeholder="예: 서어서문학과" required>
+                            </div>
+                            
+                            <div class="form-group">
+                                <label class="form-label">과목명</label>
+                                <input type="text" class="form-control" id="uploadSubject" placeholder="예: 컴퓨팅 사고" required>
+                            </div>
+                            
+                            <div class="form-group">
+                                <label class="form-label">주차 정보</label>
+                                <select class="form-control" id="uploadWeek" required>
+                                    <option value="">주차 선택</option>
+                                    <option value="1주차">1주차</option>
+                                    <option value="2주차">2주차</option>
+                                    <option value="3주차">3주차</option>
+                                    <option value="4주차">4주차</option>
+                                    <option value="5주차">5주차</option>
+                                    <option value="6주차">6주차</option>
+                                    <option value="7주차">7주차</option>
+                                    <option value="8주차(중간)">8주차(중간고사)</option>
+                                    <option value="9주차">9주차</option>
+                                    <option value="10주차">10주차</option>
+                                    <option value="11주차">11주차</option>
+                                    <option value="12주차">12주차</option>
+                                    <option value="13주차">13주차</option>
+                                    <option value="14주차">14주차</option>
+                                    <option value="15주차">15주차</option>
+                                    <option value="16주차(기말)">16주차(기말고사)</option>
+                                </select>
+                            </div>
+                            
+                            <div class="form-group full-width">
+                                <label class="form-label">자료 제목</label>
+                                <input type="text" class="form-control" id="uploadTitle" placeholder="예: [필기본] 5주차 수업 핵심내용 정리" required>
+                            </div>
+                            
+                            <div class="form-group full-width">
+                                <label class="form-label">판매 가격 (포인트)</label>
+                                <input type="number" class="form-control" id="uploadPrice" placeholder="설정할 가격 입력 (예: 1000)" min="0" required>
+                            </div>
+                            
+                            <!-- File Attachment Area (PRD: 파일 첨부) -->
+                            <div class="form-group full-width">
+                                <label class="form-label">자료 파일 첨부 (PDF, MP3, ZIP 등)</label>
+                                <div class="file-drop-area" id="fileDropArea">
+                                    <div class="file-drop-icon">📁</div>
+                                    <div class="file-drop-text">여기에 파일을 드래그하여 드롭하거나, 클릭하여 파일을 선택하세요.</div>
+                                    <div class="file-drop-hint">PDF 또는 MP3 최대 50MB 이내</div>
+                                    <input type="file" class="file-input" id="uploadFile" accept=".pdf,.mp3,.zip,.png,.jpg,.jpeg">
+                                </div>
+                                <div class="selected-file-info" id="selectedFileInfo">
+                                    <span class="file-success-icon">✔️</span>
+                                    <span id="selectedFileName">선택된 파일이 없습니다.</span>
+                                </div>
+                            </div>
+                        </div>
+
+                        <button type="submit" class="btn btn-primary" style="width:100%; padding: 14px;">📝 자료 업로드 완료하기</button>
+                    </form>
+                </div>
+            </section>
+
+            <!-- VIEW 3: Point Management & History -->
+            <section id="pointsPanel" class="view-panel">
+                <div class="dashboard-grid">
+                    <!-- Point Charge Card -->
+                    <div class="billing-card">
+                        <h2 class="charge-title">💎 내 포인트 충전소</h2>
+                        
+                        <div class="point-display">
+                            <div class="point-display-label">현재 내 보유 포인트</div>
+                            <div class="point-display-value"><span id="userPointsBigDisplay">0</span> P</div>
+                        </div>
+                        
+                        <p class="form-label" style="margin-bottom: 12px;">충전할 포인트를 선택해 주세요.</p>
+                        
+                        <div class="presets-grid">
+                            <button class="preset-btn active" data-amount="5000">
+                                <span class="preset-amount">5,000 P</span>
+                                <span class="preset-price">5,000원</span>
+                            </button>
+                            <button class="preset-btn" data-amount="10000">
+                                <span class="preset-amount">10,000 P</span>
+                                <span class="preset-price">10,000원</span>
+                            </button>
+                            <button class="preset-btn" data-amount="20000">
+                                <span class="preset-amount">20,000 P</span>
+                                <span class="preset-price">20,000원</span>
+                            </button>
+                            <button class="preset-btn" data-amount="50000">
+                                <span class="preset-amount">50,000 P</span>
+                                <span class="preset-price">50,000원</span>
+                            </button>
+                        </div>
+                        
+                        <button class="btn btn-primary" id="chargePointsBtn" style="width: 100%; padding: 14px;">💳 선택한 금액 결제 및 충전</button>
+                    </div>
+
+                    <!-- Usage/Transaction History -->
+                    <div class="history-card">
+                        <div class="history-header">
+                            <h2 class="history-title">🕒 포인트 및 이용 내역</h2>
+                            <div class="sub-tabs">
+                                <button class="sub-tab-btn active" data-filter="all">전체</button>
+                                <button class="sub-tab-btn" data-filter="purchased">구매</button>
+                                <button class="sub-tab-btn" data-filter="uploaded">판매</button>
+                            </div>
+                        </div>
+
+                        <div class="history-list" id="transactionHistoryList">
+                            <!-- Dynamic rendering in JS -->
+                        </div>
+                    </div>
+                </div>
+            </section>
+        </main>
+
+        <!-- Preview Modal Dialogue (PRD: 미리보기 기능) -->
+        <div class="modal-overlay" id="previewModal">
+            <div class="modal-container">
+                <div class="modal-header">
+                    <h3 class="modal-title" id="modalNoteTitle">자료 미리보기</h3>
+                    <button class="modal-close" id="modalCloseBtn">&times;</button>
+                </div>
+                <div class="modal-body">
+                    <!-- Note Details Info -->
+                    <div class="preview-note-details">
+                        <div class="preview-grid">
+                            <div class="preview-label">대학교:</div>
+                            <div class="preview-value" id="modalUni">서울대학교</div>
+                            
+                            <div class="preview-label">학과명:</div>
+                            <div class="preview-value" id="modalDept">서어서문학과</div>
+                            
+                            <div class="preview-label">과목명:</div>
+                            <div class="preview-value" id="modalSubject">스페인문학개론</div>
+                            
+                            <div class="preview-label">주차:</div>
+                            <div class="preview-value" id="modalWeek">3주차</div>
+                            
+                            <div class="preview-label">판매자:</div>
+                            <div class="preview-value" id="modalSeller">이영희</div>
+                            
+                            <div class="preview-label">자료 가격:</div>
+                            <div class="preview-value" style="color: var(--accent)" id="modalPrice">1,000 P</div>
+                        </div>
+                    </div>
+
+                    <!-- Preview Frame Content -->
+                    <div class="preview-content-box" id="previewContentBox">
+                        <!-- Dynamic content depending on file type: pdf view or mp3 player -->
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button class="btn btn-secondary" id="modalCancelBtn">닫기</button>
+                    <button class="btn btn-primary" id="modalPurchaseBtn">💎 다운로드 및 포인트 결제</button>
+                </div>
+            </div>
+        </div>
+
+        <!-- Toast Notifications Container -->
+        <div class="toast-container" id="toastContainer"></div>
+
+    </div>
+
+    <!-- App Logic Script -->
+    <script src="static/js/app.js"></script>
+</body>
+</html>
